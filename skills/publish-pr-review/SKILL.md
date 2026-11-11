@@ -26,6 +26,7 @@ Write to the pull request author as a colleague discussing the change. Use the c
 - Reuse approved wording verbatim, including when moving a finding inline. Limit edits to the opening greeting, paths and links for the PR UI, and priority labels as described below.
 - On follow-ups, acknowledge the revisions and continue the discussion. Keep appreciation brief, proportionate, specific when the evidence supports it, and don't use contributor's name repeatedly.
 - Use the body to explain what is ready or what still needs attention. A short paragraph usually suffices; leave detailed evidence in the inline comments and let the GitHub event carry the formal verdict.
+- An approval carries a body: one or two sentences on what the change delivers.
 - Preserve each finding's impact, evidence, and certainty. Explain the condition that causes the problem, its effect, and the needed outcome in the order that makes the concern easiest to follow.
 - Omit formal priority or severity labels such as `[P1]` unless explicitly requested or already used in that PR.
 - Make requests courteous and concrete: explain the result needed and give the author room to choose a fix. Keep blockers distinct from optional suggestions.
@@ -50,7 +51,8 @@ Pass the assembled body and comments through `review-prose` when available. It o
 
 1. On an open PR, submit one review with the verdict and inline findings. Use `APPROVE` when ready, `REQUEST_CHANGES` for a blocker, or `COMMENT` otherwise. On a merged PR, post surviving findings in one authorized conversation comment. For an authorized closure, post one comment explaining the reasons and close the PR.
 2. Verify the published text, head or merge commit, any inline locations and, for a closure, the closed state. Record the review or comment link in the draft. If submission returned no link, check the PR before retrying.
-3. Report a direct link, and nothing else.
+3. When the request fails or is refused, stop and report the error. Do not publish the copy through another channel, such as a pull request comment, without asking.
+4. Report a direct link, and nothing else.
 
 ## GitHub review API
 

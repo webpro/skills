@@ -30,6 +30,7 @@ Finish discovery before recursive file searches, and scope them to the selected 
 - When `container` is reported, create additional checkouts as its children. Otherwise inspect existing worktree paths and follow their convention.
 - Follow existing path and branch conventions.
 - Never clone another repository inside a worktree container; check for an existing checkout under the project's own paths first.
+- Install dependencies in a worktree only when that's needed for the task.
 - Use the clean-git-repo skill for bulk cleanup.
 
 ## Create a checkout

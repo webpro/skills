@@ -16,6 +16,7 @@ When asked to work one by one, finish each verdict and any authorized publicatio
 - Keep one report per item, evidence alongside it, and a compact batch index.
 - Workers return a brief report: revision, premise and scope, verdict, findings with evidence paths, verification, and gaps. Include fixture validity and provenance; keep bulk output outside the coordinating context.
 - Verify the combined tree of changes that land together, and fix-ups on a stale branch against the current default branch. A clean textual merge can still fail to compile, or leave the semantic half of a conflict in a file that merged cleanly.
+- Workers are allowed to leave runnable reproductions beside their evidence. A later reviewer reruns those instead of rebuilding them and reaches its own conclusions.
 - The coordinator reconciles worker findings with material concerns from the user discussion, verifies premise evidence, and checks interactions before accepting a verdict. Preserve unresolved concerns in the summary; send evidence gaps back to the owning worker.
 - Before presenting approval for an unusual design, check that the handoff names the established alternative and shows the behavior or constraint that decided between them. Return an unsupported claim such as "a separate scan is necessary" to the reviewer with the missing question.
 
