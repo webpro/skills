@@ -302,7 +302,9 @@ Enforce the hard deadline across the reviewer process group. The watchdog
 terminates the run; it does not tell the reviewer to wrap up. The handoff owns
 the earlier tool cutoff and response deadline. Check progress against them, not
 just liveness. Finish with explicit coverage gaps when the remaining evidence
-cannot be gathered in time; a saved report alone is not terminal success.
+cannot be gathered in time; a saved report alone is not terminal success. On
+macOS, run the reviewer under `caffeinate -i`: idle sleep stalls the review, and
+neither `timeout` nor the bundled watchdog counts time asleep.
 
 On failure or cancellation, report the reviewer, model, effort, target, elapsed
 time, exit code, last meaningful event, and provider state. Validate and present
