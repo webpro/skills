@@ -24,6 +24,7 @@ description: >-
 - Never push the user's unsigned commits to a public repository or to an organization that is not theirs: once signing works, re-sign first (`git rebase --exec 'git commit --amend --no-edit -S' <base>`).
 - Before resetting, amending, rebasing or cherry-picking onto a branch, compare its head with the last commit you produced there. If it moved, the user changed it: build on their commit or ask, never replace it with your copy.
 - Build alternative implementations on separate branches from the same base revision, each with its own commit; do not stack one on another.
+- In a linked worktree, `git rebase --exec` exports `GIT_DIR`, so a command that runs `git init` or `git -C <dir>` elsewhere, such as a test suite, acts on that worktree's repository and can set `core.bare=true` in its shared config. Use `--exec 'env -u GIT_DIR <command>'`.
 
 ## Pull requests
 
