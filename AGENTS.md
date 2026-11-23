@@ -95,6 +95,7 @@ For non-trivial tasks:
 - Do not let that choice redefine a repository script's runtime contract: preserve and test its supported Bash version, or explicitly document and enforce a newer one.
 - Claude Code's Bash tool hardcodes `/bin/bash`; with explicit authorization, install [use-modern-bash][1] once per user and verify `$BASH_VERSION`. The hook affects agent tool calls, not users or CI.
 - Codex uses the configured user shell; with explicit authorization, install [use-modern-bash for Codex][2] once per user to enforce Bash 4+, trust it with `/hooks`, and verify `$BASH_VERSION`. Hook affects agent tool calls, not users/CI.
+- Whenever a task needs secrets (1Password CLI + `.op.env`), avoid `op whoami` or other pre-checks. Use `op run` or `op read` directly. If that fails, show the error and ask instead of continuing without secrets.
 
 ### Git
 
