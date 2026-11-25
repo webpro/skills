@@ -32,25 +32,18 @@ For StackBlitz: `pnpx stackblitz-zip https://stackblitz.com/edit/{name} {filenam
 
 ## Assess the solution
 
-- Trace the failing input or changed behavior through callers; for PRs, read the whole diff.
-- Use documentation, tests, and history to identify existing policy and the layer that owns the behavior. Logic placed outside that layer is a design finding even when it works.
-- Compare identical valid inputs on pinned base and head. Preserve original acceptance cases, verify the added path, and inspect complete results; fallbacks can hide untested machinery.
-- Assess whether the proposed solution satisfies the intended contract, including edge cases. Weigh demonstrated benefits against complexity, maintenance cost, and simpler alternatives; recommend declining when the added complexity is not justified.
-- Judge correctness and design necessity separately: passing tests do not justify added shared state, services, caches, or abstractions.
-- Challenge changes to shared infrastructure made solely to accommodate one component's special case. Look for a solution within that component or the existing extension points first.
+- Trace failing inputs or changed behavior through callers. Use docs, tests, and history to find the owning layer. Read the whole PR diff and check co-author trailers. Scrutinize and flag core logic written by a weak model.
+- Flag unusual mechanisms, duplicated work or state, misplaced logic, bypassed extension points, and shared code changed for one caller, even when tests pass. For each material departure, trace the same input through the closest existing path. Cite a call site or run a case showing where it suffices or falls short.
+- Compare complete results for identical valid inputs on pinned base and head. Cover the original acceptance cases and edge cases, and confirm the new path ran. Verify reviewer claims and compare proposed fixes with base on the same and adjacent inputs, including any newly excluded.
 - Separate regressions, incomplete intended behavior, and inherited limitations. Before recommending broader scope, explain the affected workflow and consequence.
-- For JavaScript or TypeScript performance concerns, use the measurement guidance in the optimize-javascript skill when available.
+- If a PR has no check runs, run its checks locally on the head.
+- For JavaScript or TypeScript performance concerns, use the optimize-javascript skill's measurement guidance when available.
 
 ## Reach a verdict
 
-- Report defects, test gaps, and design questions distinctly, with severity, trigger, consequence, location, and evidence. Rank findings by user impact.
-- Duplicated or misplaced logic that a change adds to core code is a required fix, not an optional suggestion. Keep later rounds narrow by limiting new edge-case requests, not by lowering code quality. Check co-author trailers; when a weak model wrote core logic, say so in the review and read the code more critically.
-- When a material design trade-off remains unresolved, explain the options, benefits, costs, and limits. Recommend a direction and let the user decide.
-- In a first round, raise structural requests and leave helper or style choices until the structure is settled. Structural rewrites belong before merge, by the author or as a fix-up on their branch; never offer "merge now, refactor later".
-- For a stalled contribution, offer a maintainer fix-up on the author's branch as an alternative to another round.
-- A pull request without check runs, because it conflicts or awaits approval for a first-time contributor, is untested: run its checks locally on the head.
-- Recommend closing a pull request as superseded only after the replacement has landed, citing the commit. For a duplicate, recommend closure with a pointer to the preferred pull request.
-- Approval requires a verified premise, product fit, justified design, correct behavior, and relevant checks. State unresolved design concerns in the verdict, ahead of secondary test improvements.
-- On re-review, refresh revisions and record each prior material concern, including the user's, as open, resolved with evidence, or deferred by the user. Explain downgrades and reuse valid checks.
-- Verify reviewer claims and proposed fixes; agreement is not evidence. Before recommending an alternative fix, compare it with the base on the same and adjacent cases, including inputs it newly excludes. Save bulk logs as files and return conclusions with verification limits.
-- Store reports and evidence under the workspace `.agents/reviews/` with the issue or PR id and date in the path, as in `pr-2151.md` or `batch-2086-2090/2086/`, so the next round finds the prior review by id. Sessions share these names: check that the path does not exist and give each re-review its own.
+- Require fixes for confirmed duplication or misplaced core logic. Favor the established path when it suffices. Recommend declining changes whose costs outweigh their benefits. For an unresolved trade-off, tell the user which option you recommend, why, and what would change your mind.
+- Approve only with a verified premise, product fit, justified design, correct behavior, and relevant passing checks. Rank defects, design findings, and test gaps by user impact, putting material design concerns ahead of test refinements. Give each finding's severity, trigger, consequence, location, and evidence.
+- Raise structural fixes in the first round and require them before merge. Defer helper and style choices until the structure is settled. If a contribution stalls, offer a maintainer fix-up on the author's branch.
+- On re-review, refresh revisions, reuse valid checks, and limit new edge-case requests. Record each prior material concern, including the user's, as open, resolved with evidence, or deferred by the user. Explain downgrades.
+- For a duplicate, recommend closure with a pointer to the preferred PR. For a superseded PR, cite the landed replacement commit before recommending closure.
+- Save reports, evidence, and bulk logs under the workspace `.agents/reviews/` by issue or PR id and date. Check that the path is unused each round. Report conclusions and verification limits.

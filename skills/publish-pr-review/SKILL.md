@@ -31,7 +31,7 @@ Write to the pull request author as a colleague discussing the change. Use the c
 - Make requests courteous and concrete: explain the result needed and give the author room to choose a fix. Keep blockers distinct from optional suggestions.
 - Omit command logs, test ledgers, tool names, local paths, and review-process narration.
 
-Before showing the assembled body and comments, pass them through `review-prose` when available. It owns factual fidelity, wording, and active house style; this skill owns review-specific communication and placement. Check that the body and inline comments work together without repeating the same explanation.
+Pass the assembled body and comments through `review-prose` when available. It owns factual fidelity, wording, and active house style; this skill owns review-specific communication and placement. Check that the body and inline comments work together without repeating the same explanation.
 
 ## Place the findings
 
@@ -41,36 +41,36 @@ Before showing the assembled body and comments, pass them through `review-prose`
 ## Before publishing
 
 1. Confirm the user explicitly authorized the action. Publishing a review, closing the PR, changing code, applying labels, requesting reviewers and merging each require their own authorization.
-2. Compare the PR head with the reviewed SHA. If it moved, stop and return the PR for re-review.
-3. For a review, read the existing reviews, threads and PR comments, including those from other people and earlier revisions. Omit findings already covered and tell the user which ones you dropped. If that removes every finding, skip publication.
+2. Compare the PR head with the reviewed SHA. If it moved, return the PR for re-review. For a merged PR, check each finding against the merge commit and drop findings the merge resolved.
+3. Read the existing reviews, threads and PR comments, including those from other people and earlier revisions. Omit findings already covered. Tell the user which findings you dropped before posting. If you dropped every proposed finding, skip publication.
 4. If the review depends on an unresolved maintainer decision, return it to triage.
-5. Show the exact review body, inline comments and locations, or the exact closing comment. Publish once the user has confirmed that copy for the requested action.
+5. An explicit request to post findings the user has reviewed covers those findings and any requested wording changes. Ask again only if the target, verdict or substance changes. For other reviews and closures, show the exact copy and inline locations for confirmation before posting.
 
 ## Submit
 
-1. For review publication, send one review carrying the verdict and every inline finding: `APPROVE` when ready, `REQUEST_CHANGES` when a finding blocks, `COMMENT` otherwise. For closure, post one comment explaining the reasons and close the pull request; inline findings invite fixes that will not be merged.
-2. Verify the published review or closed state, head commit, comment bodies, and any inline locations. Record the review link in the saved draft. If submission returned no link, check the PR for the review before retrying.
+1. On an open PR, submit one review with the verdict and inline findings. Use `APPROVE` when ready, `REQUEST_CHANGES` for a blocker, or `COMMENT` otherwise. On a merged PR, post surviving findings in one authorized conversation comment. For an authorized closure, post one comment explaining the reasons and close the PR.
+2. Verify the published text, head or merge commit, any inline locations and, for a closure, the closed state. Record the review or comment link in the draft. If submission returned no link, check the PR before retrying.
 3. Report a direct link, and nothing else.
 
 ## GitHub review API
 
-Prepare `review.json` before confirmation. Show the event, body, inline text and locations from that file alongside the greeting source. Use the reviewed SHA for `commit_id` and include the `event` so GitHub submits the review.
+Prepare `review.json` with the reviewed SHA for `commit_id` and the submission `event`. When confirmation is needed, show the event, body, inline text and locations from that file alongside the greeting source.
 
 ```json
 {
   "commit_id": "PINNED_HEAD_SHA",
   "event": "REQUEST_CHANGES",
-  "body": "CONFIRMED_REVIEW_BODY",
+  "body": "REVIEW_BODY",
   "comments": [
-    { "path": "src/parse.js", "line": 42, "side": "RIGHT", "body": "CONFIRMED_FINDING_1" },
-    { "path": "src/parse.js", "start_line": 55, "start_side": "RIGHT", "line": 58, "side": "RIGHT", "body": "CONFIRMED_FINDING_2" }
+    { "path": "src/parse.js", "line": 42, "side": "RIGHT", "body": "FINDING_1" },
+    { "path": "src/parse.js", "start_line": 55, "start_side": "RIGHT", "line": 58, "side": "RIGHT", "body": "FINDING_2" }
   ]
 }
 ```
 
 Before showing the draft, use `gh api --paginate repos/OWNER/REPO/pulls/NUMBER/files` to check each anchor against its file's `patch`. Use `RIGHT` for added or context lines and `LEFT` for deletions. Keep both ends of a range in one hunk. One invalid anchor can cause GitHub to reject the whole review.
 
-Immediately before posting, check `gh pr view NUMBER --repo OWNER/REPO --json state,headRefOid`. If the PR is open and its head matches `commit_id`, submit the confirmed file unchanged.
+Immediately before posting, check `gh pr view NUMBER --repo OWNER/REPO --json state,headRefOid,mergeCommit`. If the PR is open and its head matches `commit_id`, submit the authorized review. If it merged, follow the merge check above.
 
 ```sh
 gh api --method POST repos/OWNER/REPO/pulls/NUMBER/reviews --input review.json
