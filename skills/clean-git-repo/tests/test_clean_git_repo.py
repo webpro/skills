@@ -20,6 +20,7 @@ class IgnoredWorktreeTests(unittest.TestCase):
             os.environ,
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_SYSTEM=os.devnull,
+            XDG_CONFIG_HOME=str(self.root),
             PATH=os.path.dirname(BASH) + os.pathsep + os.environ['PATH'],
         )
         self.git('init', '-q', '-b', 'main', str(self.repo), cwd=self.root)
@@ -42,6 +43,11 @@ class IgnoredWorktreeTests(unittest.TestCase):
         path = self.worktree / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
+
+    def stop_ignoring_output(self):
+        self.write('.gitignore', '.env\ncache/\n')
+        self.git('commit', '-qam', 'Stop ignoring output', cwd=self.worktree)
+        self.git('merge', '--ff-only', 'merged')
 
     def run_cleanup(self, *args):
         result = subprocess.run(
@@ -87,6 +93,29 @@ class IgnoredWorktreeTests(unittest.TestCase):
         self.assert_preserved()
         self.assertEqual((self.worktree / '.env').read_text(), 'local settings\n')
 
+    def test_first_report_classifies_mixed_ignored_files(self):
+        self.write('node_modules/dependency/index.js')
+        self.write('.env', 'private value\n')
+        self.write('cache/local.sqlite', 'local records\n')
+        report = self.run_cleanup()
+        self.assertIn('generated: node_modules/', report)
+        self.assertIn('local settings: .env', report)
+        self.assertIn('inspect: cache/', report)
+        self.assertNotIn('private value', report)
+        self.assert_preserved()
+        self.run_cleanup('--apply')
+        self.assert_preserved()
+
+    def test_framework_outputs_in_merged_worktree_are_removable(self):
+        (self.root / 'global-ignore').write_text('.astro/\nstorybook-static/\n*.tsbuildinfo\n')
+        self.git('config', 'core.excludesFile', str(self.root / 'global-ignore'))
+        self.write('site/.astro/types.d.ts')
+        self.write('ui/storybook-static/index.html')
+        self.write('site/tsconfig.tsbuildinfo')
+        self.assertIn('SAFE TO DELETE', self.run_cleanup())
+        self.run_cleanup('--apply')
+        self.assertFalse(self.worktree.exists())
+
     def test_unknown_ignored_parent_is_not_disposable(self):
         self.write('cache/dist/bundle.js')
         self.run_cleanup('--apply')
@@ -112,6 +141,45 @@ class IgnoredWorktreeTests(unittest.TestCase):
         self.write('notes.txt', 'untracked\n')
         self.assertIn('dirty worktree', self.run_cleanup('--apply'))
         self.assert_preserved()
+
+    def test_untracked_dependency_and_build_directories_are_removable(self):
+        self.write('packages/has space/package.json', '{}\n')
+        self.git('add', 'packages', cwd=self.worktree)
+        self.stop_ignoring_output()
+        self.write('node_modules/dependency/index.js')
+        self.write('packages/has space/dist/bundle.js')
+        self.write('tsconfig.tsbuildinfo')
+        report = self.run_cleanup()
+        self.assertIn('merged into main; worktree ' + str(self.worktree), report)
+        self.assertIn("untracked generated: node_modules/ packages/has\\ space/dist/ tsconfig.tsbuildinfo", report)
+        self.assert_preserved()
+        result = self.run_cleanup('--apply')
+        self.assertIn('removed worktree ' + str(self.worktree), result)
+        self.assertFalse(self.worktree.exists())
+        self.assertEqual(self.git('branch', '--list', 'merged'), '')
+
+    def test_untracked_build_directory_beside_other_untracked_file_is_kept(self):
+        self.stop_ignoring_output()
+        self.write('dist/bundle.js')
+        self.write('notes.txt', 'untracked\n')
+        self.assertIn('dirty worktree', self.run_cleanup('--apply'))
+        self.assert_preserved()
+        self.assertTrue((self.worktree / 'dist/bundle.js').exists())
+
+    def test_untracked_file_named_dist_is_not_a_build_directory(self):
+        self.write('dist', 'local data\n')
+        self.assertIn('dirty worktree', self.run_cleanup('--apply'))
+        self.assert_preserved()
+
+    def test_untracked_node_modules_symlink_is_not_removed(self):
+        self.stop_ignoring_output()
+        target = self.root / 'shared-modules'
+        (target / 'dependency').mkdir(parents=True)
+        (target / 'dependency/index.js').write_text('shared\n')
+        (self.worktree / 'node_modules').symlink_to(target)
+        self.assertIn('dirty worktree', self.run_cleanup('--apply'))
+        self.assert_preserved()
+        self.assertEqual((target / 'dependency/index.js').read_text(), 'shared\n')
 
     def test_tracked_edit_inside_dist_is_not_disposable(self):
         self.write('dist/README.md', 'tracked\n')

@@ -11,8 +11,9 @@ description: >-
   branch/worktree list, including from a directory containing worktrees from one
   or more repositories. Reports first (dry run); never touches
   current/default/kept branches or main, dirty, locked, detached, unavailable,
-  or submodule-containing worktrees. Ignored node_modules and dist output is
-  disposable; other ignored files remain protected.
+  or submodule-containing worktrees. Classify ignored and untracked files in the
+  first cleanup report so merged worktrees containing only generated output can
+  be removed.
 ---
 
 # Clean Git Repo
@@ -27,6 +28,8 @@ In container mode, the script groups children by their resolved Git common
 directory and handles each repository once. It does not recurse beyond immediate
 children. A bundled script does the deterministic detection and deletion; you
 orchestrate the safety gates.
+
+A request to clean up a repository's worktrees includes its verified merged local branches, even those without a checkout. If the user names specific worktrees, limit cleanup to those paths and their eligible branches. Keep branch refs when the user explicitly asks to preserve them or remove only the directories.
 
 Resolve [scripts/clean-git-repo.sh][1] to an absolute path once and run it from
 the target repository or worktree container, not the skill directory. In Claude
@@ -43,13 +46,13 @@ The script's `--help` lists every flag; the key ones appear below.
 
 | Tier        | Actions                                                                                                                                                                                                                                                                                                                               | Confirmation           |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| **Safe**    | `git fetch --prune` (remote-tracking refs), `git worktree prune`, delete **merged** branches (tip provably in the merge), first removing an attached clean linked worktree with only disposable ignored files and without `--force`                                                                                                    | none (apply + report)  |
+| **Safe**    | `git fetch --prune` (remote-tracking refs), `git worktree prune`, delete **merged** branches (tip provably in the merge), first removing an attached linked worktree with only disposable ignored or untracked files and without `--force`                                                                                            | none (apply + report)  |
 | **Confirm** | delete **MERGED-but-advanced** (`--force-merged`), **GONE** (`--force-gone`), or **STALE** (`--stale`) branches and any attached safely removable linked worktrees; matching **remote** branches whose remote tip is identical or provably merged (`--remote`); local tags absent from the remote (`--prune-tags`); `git gc` (`--gc`) | ask the user first     |
-| **Never**   | the current branch, default branch, `--keep` matches, and main, dirty, locked, detached, unavailable, or submodule-containing worktrees; worktrees with other ignored files                                                                                                                                                           | excluded by the script |
+| **Never**   | the current branch, default branch, `--keep` matches, and main, dirty, locked, detached, unavailable, or submodule-containing worktrees. Preserve unique local files and unresolved ignored paths.                                                                                                                                    | excluded               |
 
-A linked worktree follows its branch's tier when it has no tracked or untracked changes, submodules, or non-disposable ignored files. Ignored content in `node_modules/` and `dist/` directories at any depth is disposable; other ignored files remain protected.
+A linked worktree follows its branch's tier when it has no tracked changes and every ignored or untracked file is disposable. The script recognizes dependency and build outputs in `node_modules/`, `dist/`, `.astro/`, and `storybook-static/`, plus TypeScript's `*.tsbuildinfo` files. It lists these outputs, local settings, and other ignored paths by worktree for inspection.
 
-On apply, the script rechecks those conditions, runs `git worktree remove` without `--force`, and deletes the branch only if removal succeeds. Disposable ignored files are removed with the worktree. The script never force-removes a worktree.
+On apply, the script rechecks those conditions, deletes the disposable untracked paths, runs `git worktree remove` without `--force`, and deletes the branch only if removal succeeds. Disposable ignored files are removed with the worktree. The script never force-removes a worktree.
 
 A branch is **merged** when GitHub (`gh`) reports its PR merged, or its tip is
 an ancestor of the base, so squash- and rebase-merges are caught, not just
@@ -66,20 +69,22 @@ Copy this checklist and work through it:
       inspect the immediate child worktrees when the current directory is a
       container.
 - [ ] 2\. Run the script with **no flags** to fetch+prune refs and print the
-      categorized plan.
-- [ ] 3\. Relay the plan per repository: counts per tier, the SAFE list verbatim,
-      and every worktree path that would be removed.
-- [ ] 4\. Apply the **SAFE** tier (`--apply`). No confirmation needed; report what
-      was deleted.
+      categorized plan. Resolve the ignored-file inventory below before presenting it.
+- [ ] 3\. List the branches and worktree paths to remove.
+- [ ] 4\. Apply the safe tier with `--apply` for repository cleanup. For a narrower request, remove only the selected worktrees and branches by name.
 - [ ] 5\. For each non-empty CONFIRM tier, ask the user which to include, then
       re-run `--apply` with the matching opt-in flags (e.g. `--apply --force-gone
 --stale`). To act on only a **subset** of a tier, delete those branches by
       name rather than passing the whole-tier flag. For an attached worktree, first
       run `git worktree remove <path>` without `--force`; delete the branch only if
       removal succeeds.
-- [ ] 6\. Verify: re-run with no flags and confirm the targeted tiers are now empty.
+- [ ] 6\. Run the report again and verify that the targeted branches and worktrees are gone.
 
 ### Step 2: report
+
+For worktrees held by ignored files, check the branch tier first. Inspect paths in removal candidates against tracked build scripts, test configuration, and the actual directory contents. Git can report a whole ignored directory as one entry. A tool directory can contain both build output and a developer's local database.
+
+Include project-specific generated files and empty directories in the first cleanup plan. Keep local settings, migration inputs, persistent state, and unknown files unless an independent copy in a retained checkout is verified identical. Compare private files without displaying their contents. Name the paths that still block removal.
 
 ```bash
 "$SCRIPT"                 # default 90-day stale threshold
@@ -105,6 +110,8 @@ distinct Git common directory.
 
 ### Step 4 & 5: apply
 
+For a worktree whose eligibility depended on inspection, recheck its branch tip, worktree protections, and reviewed files immediately before running `git worktree remove <path>`. Recheck any retained copy as well. After removal, include the merged branch in the same cleanup. When the user explicitly requests directories only, stop after removing the selected worktrees and verify their branch tips were preserved.
+
 ```bash
 "$SCRIPT" --apply                          # SAFE only (merged branches)
 "$SCRIPT" --apply --force-merged           # + delete merged branches whose tip advanced past the PR
@@ -126,7 +133,7 @@ Other flags: `--base <branch>` to override default-branch detection, `--keep
   the user.
 - **No remote** → fetch and `gh` are skipped; only local-merged and stale
   detection run.
-- **Protected worktree**: main, dirty, locked, detached, unavailable, and submodule-containing worktrees are kept, as are worktrees with non-disposable ignored files.
+- **Protected worktree**: main, dirty, locked, detached, unavailable, and submodule-containing worktrees are kept. The script also keeps worktrees with ignored paths that require inspection.
 - **No repository at the current directory** → immediate child worktrees are
   grouped by Git common directory. If none exist, the script exits without
   acting.

@@ -127,6 +127,7 @@ WORKTREE_BRANCHES="$TMP/worktree_branches"
 LOCKED_WORKTREES="$TMP/locked_worktrees"
 DETACHED_WORKTREES="$TMP/detached_worktrees"
 WORKTREE_LIST="$TMP/worktree_list"
+UNTRACKED_GENERATED="$TMP/untracked_generated"
 : >"$MERGED_HEADS"
 : >"$DEL_SAFE"; : >"$DEL_GONE"; : >"$DEL_STALE"; : >"$DEL_AHEAD"; : >"$DEL_SELECTED"; : >"$DEL_TAGS"
 : >"$WORKTREE_BRANCHES"; : >"$LOCKED_WORKTREES"; : >"$DETACHED_WORKTREES"
@@ -231,8 +232,18 @@ matches_keep() {
   return 1
 }
 
-worktree_protection_reason() { # worktree-path
-  local wt="$1" entry path other_ignored=0
+is_generated_path() { # status-path (directories end in /)
+  case "/$1" in
+    */node_modules/*|*/dist/*|*/.astro/*|*/storybook-static/*|*.tsbuildinfo) return 0 ;;
+  esac
+  return 1
+}
+
+# Also records untracked generated paths in $UNTRACKED_GENERATED for remove_untracked_generated.
+worktree_protection_reason() { # worktree-path [inventory-file]
+  local wt="$1" inventory="${2:-/dev/null}" entry path quoted
+  local generated="" untracked="" settings="" inspect=""
+  : >"$UNTRACKED_GENERATED"
   if [ "$wt" = "$MAIN_WORKTREE" ]; then
     echo "main worktree"
     return 0
@@ -246,18 +257,39 @@ worktree_protection_reason() { # worktree-path
     return 0
   fi
   while IFS= read -r -d '' entry; do
-    if [ "${entry:0:3}" != '!! ' ]; then
-      echo "dirty worktree"
-      return 0
-    fi
     path=${entry:3}
-    case "$path" in
-      node_modules/*|*/node_modules/*|dist/*|*/dist/*) ;;
-      *) other_ignored=1 ;;
+    printf -v quoted '%q' "$path"
+    case "${entry:0:3}" in
+      '!! ') ;;
+      '?? ')
+        is_generated_path "$path" || { echo "dirty worktree"; return 0; }
+        untracked="$untracked $quoted"
+        printf '%s\0' "$path" >>"$UNTRACKED_GENERATED"
+        continue ;;
+      *) echo "dirty worktree"; return 0 ;;
+    esac
+    case "/$path" in
+      */.env|*/.env.*|*/.dev.vars|*/.dev.vars.*)
+        settings="$settings $quoted" ;;
+      *)
+        if is_generated_path "$path"; then
+          generated="$generated $quoted"
+        else
+          inspect="$inspect $quoted"
+        fi ;;
     esac
   done <"$TMP/worktree_status"
-  if [ "$other_ignored" = 1 ]; then
-    echo "worktree contains other ignored files"
+  if [ -n "$generated$untracked$settings$inspect" ]; then
+    {
+      printf '  %s\n' "$wt"
+      [ -z "$generated" ] || printf '    generated:%s\n' "$generated"
+      [ -z "$untracked" ] || printf '    untracked generated:%s\n' "$untracked"
+      [ -z "$settings" ] || printf '    local settings:%s\n' "$settings"
+      [ -z "$inspect" ] || printf '    inspect:%s\n' "$inspect"
+    } >>"$inventory"
+  fi
+  if [ -n "$settings$inspect" ]; then
+    echo "worktree contains local settings or ignored paths to inspect"
     return 0
   fi
   if git -C "$wt" submodule status --recursive 2>/dev/null | grep -q .; then
@@ -285,6 +317,7 @@ STALE_CUTOFF=$((NOW - AGE_DAYS * 86400))
 n_prot=0; n_merged=0; n_gone=0; n_stale=0; n_active=0; n_ahead=0
 report_active="$TMP/active"; : >"$report_active"
 report_prot="$TMP/prot"; : >"$report_prot"
+report_ignored="$TMP/ignored"; : >"$report_ignored"
 report_merged="$TMP/r_merged"; : >"$report_merged"
 report_ahead="$TMP/r_ahead"; : >"$report_ahead"
 report_gone="$TMP/r_gone"; : >"$report_gone"
@@ -317,7 +350,7 @@ while IFS="$SEP" read -r br track up wt cdate; do
     elif matches_keep "$br"; then reason="--keep match"
     else reason="protected"; fi
   elif [ -n "$wt" ]; then
-    reason=$(worktree_protection_reason "$wt") || reason=""
+    reason=$(worktree_protection_reason "$wt" "$report_ignored") || reason=""
   fi
   if [ -n "$reason" ]; then
     printf '  %-45s %s%s\n' "$br" "$reason" "$wt_detail" >>"$report_prot"
@@ -463,7 +496,12 @@ if [ "$PRUNE_TAGS" = 1 ] && [ "$TAG_PRUNE_STATE" = blocked ]; then
   echo "CONFIRM — local tags absent from ${REMOTE:-remote} (--prune-tags): skipped ($TAG_PRUNE_REASON)"
   echo
 fi
-show "PROTECTED — never touched"          "$report_prot"
+show "PROTECTED (kept by script)"         "$report_prot"
+if [ -s "$report_ignored" ]; then
+  echo "Ignored and untracked generated paths by worktree:"
+  cat "$report_ignored"
+  echo
+fi
 echo "ACTIVE (kept): $n_active branch(es)"
 echo
 
@@ -484,6 +522,13 @@ worktree_for_branch() { # branch
   done <"$WORKTREE_BRANCHES"
 }
 
+remove_untracked_generated() { # worktree-path
+  local path
+  while IFS= read -r -d '' path; do
+    rm -rf -- "${1:?}/${path%/}" || return 1
+  done <"$UNTRACKED_GENERATED"
+}
+
 del_branch() { # branch (force -D; SAFE-tier containment already proven, confirm tiers are opt-in)
   local b="$1" local_oid detail remote_oid wt reason
   local_oid=$(git rev-parse --verify --quiet "refs/heads/$b" 2>/dev/null || true)
@@ -491,6 +536,10 @@ del_branch() { # branch (force -D; SAFE-tier containment already proven, confirm
   if [ -n "$wt" ]; then
     if reason=$(worktree_protection_reason "$wt"); then
       echo "  SKIP $b ($reason: $wt)"
+      return
+    fi
+    if ! remove_untracked_generated "$wt"; then
+      echo "  SKIP $b (could not remove untracked generated files: $wt)"
       return
     fi
     if git worktree remove "$wt" >/dev/null 2>&1; then
