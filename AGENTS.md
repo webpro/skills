@@ -83,10 +83,6 @@ For non-trivial tasks:
 - Disposable artifacts (benchmark scripts, one-off parsers) don't need polish.
 - Try `NO_COLOR=1` before manually stripping ANSI codes (sometimes `FORCE_COLOR=0`).
 - Prefer dedicated Read/Grep/Glob tools over shell for inspection; diagnose unexpected command failures instead of silently working around them.
-- For file discovery, use git-aware tools that honor ignores: `rg --files`, `rg`, `git ls-files`, or a bounded `fd` with explicit excludes.
-- Discover unfamiliar paths within the selected checkout or package before reading them. Narrow truncated searches instead of increasing the output limit.
-- When passing search patterns or inline scripts through the shell, remember double quotes still expand backticks, `$()`, and `$var`. Use single quotes for literal patterns, or avoid template literals/backticks in `node -e` snippets.
-- Bundle short CLI flags only when none takes a value; for example, `rg -rn pattern` means `rg --replace n pattern`, not recursive search with line numbers.
 - A pipeline exits with its last command's status, so piping a check into `tail`/`rg` masks its failure. Capture to a file, check `$?`, then filter the file.
 - Destructive operations, global installs, and user- or machine-level configuration changes require explicit authorization.
 - Avoid putting `rm`, `rm -rf` or `rmSync` in compound commands, heredocs or inline scripts: give each run a fresh `mktemp -d` directory, write files with the Write tool, and remove worktrees with `git worktree remove`.
@@ -96,6 +92,14 @@ For non-trivial tasks:
 - Claude Code's Bash tool hardcodes `/bin/bash`; with explicit authorization, install [use-modern-bash][1] once per user and verify `$BASH_VERSION`. The hook affects agent tool calls, not users or CI.
 - Codex uses the configured user shell; with explicit authorization, install [use-modern-bash for Codex][2] once per user to enforce Bash 4+, trust it with `/hooks`, and verify `$BASH_VERSION`. Hook affects agent tool calls, not users/CI.
 - Whenever a task needs secrets (1Password CLI + `.op.env`), avoid `op whoami` or other pre-checks. Use `op run` or `op read` directly. If that fails, show the error and ask instead of continuing without secrets.
+
+### Find & Replace
+
+- For file discovery, use git-aware tools that honor ignores: `rg --files`, `rg`, `git ls-files`, or a bounded `fd` with explicit excludes.
+- Discover unfamiliar paths within the selected checkout or package before reading them. Narrow truncated searches instead of increasing the output limit.
+- When passing search patterns or inline scripts through the shell, remember double quotes still expand backticks, `$()`, and `$var`. Use single quotes for literal patterns, or avoid template literals/backticks in `node -e` snippets.
+- In JavaScript edit scripts, a string replacement in `String.prototype.replace` expands `$` patterns such as `$&` and `` $` ``; pass a function (`s.replace(a, () => b)`) or use Edit.
+- Bundle short CLI flags only when none takes a value; for example, `rg -rn pattern` means `rg --replace n pattern`, not recursive search with line numbers.
 
 ### Git
 
