@@ -14,6 +14,7 @@
 - When maintaining a long lesson log, group details in `.agents/lessons/*.md` and keep `lessons.md` as a short index with "load when" conditions.
 - Skip formal planning for quick, trivial tasks.
 - Before implementation, identify the requested outcome and constraints; distinguish requirements from assumptions.
+- Check the existing setup, and ask before adding software, privileges or access beyond the request.
 - When alternatives differ materially, compare the simplest viable options and present the recommendation and relevant trade-offs before implementation. Resolve only choices that would change the approach.
 - Prefer native features and formats when they satisfy the whole request. Before writing or delegating custom code, state the concrete unmet requirement that justifies it.
 
@@ -31,7 +32,7 @@ For non-trivial tasks:
 
 - Read broadly before editing: understand surrounding code, callers, relevant history, acceptance criteria, and the product's error bias.
 - Preserve the existing design and maintainability; if a request requires invasive abstractions or changes scattered across layers, challenge the request before implementing.
-- When complexity grows, reconsider the approach before adding more code or tests. Passing tests and effort already spent do not justify continuing an unnecessary implementation.
+- Before complexity grows, especially adding deep threading or workarounds, weigh the cost of the approach against its value. Passing tests and effort already spent do not justify continuation.
 - Make small, testable, incremental changes; after each verified step, simplify the result, prefer existing conservative representations, and keep only demonstrably necessary logic.
 - Give each fact or decision one canonical owner; extend it instead of creating parallel code or abstractions.
 - Separate structural fact discovery from product and configuration policy, and prefer structured models over string conventions, regexes, or brittle heuristics.
