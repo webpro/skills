@@ -42,6 +42,7 @@ For StackBlitz: `pnpx stackblitz-zip https://stackblitz.com/edit/{name} {filenam
 ## Reach a verdict
 
 - Require fixes for confirmed duplication or misplaced core logic. Favor the established path when it suffices. Recommend declining changes whose costs outweigh their benefits. For an unresolved trade-off, tell the user which option you recommend, why, and what would change your mind.
+- Weigh a change's size, performance impact, coupling and connascence, against what it fixes. If it is out of proportion, assess what an efficient solution looks like, and relay back the diff. A recommendation to close the PR is not out of order.
 - Approve only with a verified premise, product fit, justified design, correct behavior, and relevant passing checks. Rank defects, design findings, and test gaps by user impact, putting material design concerns ahead of test refinements. Give each finding's severity, trigger, consequence, location, and evidence.
 - Raise structural fixes in the first round and require them before merge. Defer helper and style choices until the structure is settled. If a contribution stalls, offer a maintainer fix-up on the author's branch.
 - On re-review, refresh revisions, reuse valid checks, and limit new edge-case requests. Record each prior material concern, including the user's, as open, resolved with evidence, or deferred by the user. Explain downgrades.
