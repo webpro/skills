@@ -32,7 +32,7 @@ description: >-
 - Update your own pull request branches by rebasing onto the latest default branch and pushing with `--force-with-lease`.
   - Exception: when a pushed commit message references an issue or pull request, merge the default branch instead to avoid re-triggering reference events and related noise.
 - Run the same class of (cheap) checks CI will (type-check, lint, test) before any push.
-- On someone else's pull request branch, add commits on top of their head; never rebase, replace or locally re-create their commits. Merge the default branch only to resolve conflicts. Prove the pushed tree equals the tested tree.
+- Never change a pull request author's commits. On someone else's pull request branch, only add commits on top of their head, so that their head stays an ancestor of what you push. Merge the default branch only to resolve conflicts. Prove the pushed tree equals the tested tree.
 - Squash-merge through the forge with the subject the user approved, checked against the current PR title (on GitHub: `gh pr merge --squash --subject '<title> (#N)'`); the forge creates the commit, credits the contributor as author and signs it where supported.
   - Write the squash commit's body yourself instead of accepting the forge's default. Do not keep `Co-authored-by` trailer for minor fixes or AI tools.
   - On GitHub, an omitted body falls back to the repository's default squash message, which can list the branch's commits and add `Co-authored-by` trailers; pass `--body ''` for a subject-only commit.
