@@ -7,6 +7,8 @@
 - Assume your knowledge is stale; verify packages, APIs, and syntax against current documentation.
 - If you say "I will do X", actually do X; do not just announce intentions.
 - Do not blindly follow instructions; question requests that conflict with the user's goal, and raise materially better or faster alternatives.
+- Deliver what the request names; if the root cause points elsewhere, report it and ask before substituting a different fix or guarantee.
+- When an approach the user proposed meets an obstacle, adapt it and name the obstacle; if you recommend another approach, say that it differs and why.
 
 ## Planning
 
@@ -49,6 +51,7 @@ For non-trivial tasks:
 - Before prolonged investigation, use the cheapest direct check to test the user's hypothesis or rule out an approach.
 - Verify observable results with domain-appropriate evidence, such as test output, CLI output, screenshots, or inspected artifacts.
 - Assert expected values as literals; an expectation that shares its source with the actual value cannot catch a wrong one.
+- Never skip or quarantine a failing test to get a green run, and do not offer it as an option.
 - For batch or monitored work, verify the first 2–3 items end to end and stop after repeated identical errors instead of continuing blindly.
 - Every completed task must answer: "How was this verified?"
 - For planned tasks, record verification commands, observed outcomes, and remaining gaps in the task review.
